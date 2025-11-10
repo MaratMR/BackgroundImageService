@@ -1,5 +1,6 @@
 using BackgroundImageService.Services;
 using Quartz;
+using Serilog;
 
 Host.CreateDefaultBuilder(args)
     .UseWindowsService()
@@ -19,6 +20,28 @@ Host.CreateDefaultBuilder(args)
             
             services.AddQuartzHostedService(opt => opt.WaitForJobsToComplete = true);
         });
+    })
+    .UseSerilog((ctx, cfg) =>
+    {
+        var filePath = ctx.Configuration["Logging:File:Path"] ?? "logs\\log-.txt";
+        var rolling = Enum.TryParse<RollingInterval>(ctx.Configuration["Logging:File:RollingInterval"], out var r)
+            ? r
+            : RollingInterval.Day;
+        var retain = int.TryParse(ctx.Configuration["Logging:File:RetainedFileCountLimit"], out var rc)
+            ? rc
+            : 14;
+
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+
+        cfg.MinimumLevel.Information()
+            .Enrich.FromLogContext()
+            .WriteTo.File(
+                filePath,
+                rollingInterval: rolling,
+                retainedFileCountLimit: retain,
+                shared: true,
+                flushToDiskInterval: TimeSpan.FromSeconds(2))
+            .WriteTo.Console();
     })
     .Build()
     .Run();
