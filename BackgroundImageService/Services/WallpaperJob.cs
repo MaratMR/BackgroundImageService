@@ -6,6 +6,12 @@ public class WallpaperJob : IJob
 {
     private readonly ILogger<WallpaperJob> _logger;
     private readonly IConfiguration _configuration;
+    
+    private static readonly string[] Times   = ["sunrise", "noon", "golden hour", "blue hour", "midnight"];
+    private static readonly string[] Weather = ["clear", "foggy", "rainy", "snowy", "stormy"];
+    private static readonly string[] Palette = ["pastel", "neon", "sepia and teal", "muted earth", "monochrome"];
+    private static readonly string[] Camera  = ["wide shot", "panoramic", "isometric", "top-down", "telephoto compression"];
+    private static readonly string[] Medium  = ["watercolor", "oil paint", "film photograph", "ink illustration", "low-poly render"];
 
     public WallpaperJob(ILogger<WallpaperJob> logger, IConfiguration configuration)
     {
@@ -22,8 +28,13 @@ public class WallpaperJob : IJob
         {
             var random = new Random(Guid.NewGuid().GetHashCode());
 
-            var configPrompts = _configuration.GetSection("Prompts").Get<string[]>();
-            var prompt = configPrompts[random.Next(0, configPrompts.Length)];
+            var time = NextString(random, Times);
+            var weather = NextString(random, Weather);
+            var palette = NextString(random, Palette);
+            var camera = NextString(random, Camera);
+            var medium = NextString(random, Medium);
+            var prompt = $"cinematic {time} {weather} landscape, {palette} palette, {camera}, {medium}, widescreen 16:9, minimal clutter";
+
 
             var modelId = _configuration.GetValue("Model", "black-forest-labs/FLUX.1-schnell");
             var token = _configuration.GetValue<string>("ApiToken");
@@ -59,4 +70,7 @@ public class WallpaperJob : IJob
 
     private double NextDouble(Random rnd, double min, double max)
         => min + rnd.NextDouble() * (max - min);
+
+    private string NextString(Random rnd, string[] words)
+        => words[rnd.Next(words.Length)];
 }
