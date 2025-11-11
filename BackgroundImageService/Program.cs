@@ -12,11 +12,21 @@ Host.CreateDefaultBuilder(args)
         {
             var cron = ctx.Configuration["Cron"] ?? "0 0 9 * * ?";
             q.AddJob<WallpaperJob>(opts => opts.WithIdentity(new JobKey(nameof(WallpaperJob))));
+
+#if DEBUG
+            q.AddTrigger(t => t
+                .ForJob(nameof(WallpaperJob))
+                .WithIdentity("WallpaperTrigger")
+                .StartNow()
+                .WithSimpleSchedule(x => x.WithRepeatCount(0))
+            );
+#else
             q.AddTrigger(t => t
                 .ForJob(nameof(WallpaperJob))
                 .WithIdentity("WallpaperTrigger")
                 .WithCronSchedule(cron, x => x.InTimeZone(TimeZoneInfo.Local))
             );
+#endif
             
             services.AddQuartzHostedService(opt => opt.WaitForJobsToComplete = true);
         });

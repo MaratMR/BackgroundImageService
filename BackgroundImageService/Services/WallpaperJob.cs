@@ -20,7 +20,11 @@ public class WallpaperJob : IJob
         
         try
         {
-            var prompt = $"{_configuration.GetValue("Prompt", "sunny day")}";
+            var random = new Random(Guid.NewGuid().GetHashCode());
+
+            var configPrompts = _configuration.GetSection("Prompts").Get<string[]>();
+            var prompt = configPrompts[random.Next(0, configPrompts.Length)];
+
             var modelId = _configuration.GetValue("Model", "black-forest-labs/FLUX.1-schnell");
             var token = _configuration.GetValue<string>("ApiToken");
 
@@ -28,7 +32,8 @@ public class WallpaperJob : IJob
             var screenHeight = _configuration.GetValue("ScreenHeight", 1080);
 
             var bytes = await HuggingFaceClient.GenerateAsync(token, modelId, prompt, 
-                screenWidth, screenHeight, DateTime.Now.Ticks, stoppingToken);
+                screenWidth, screenHeight, random.NextInt64(), 
+                NextDouble(random, 3, 6), random.Next(20, 36), stoppingToken);
             
             _logger.LogInformation("Новые обои успешно сгенерированы");
 
@@ -51,4 +56,7 @@ public class WallpaperJob : IJob
             _logger.LogError(ex, "Произошла ошибка при обновлении обоев");
         }
     }
+
+    private double NextDouble(Random rnd, double min, double max)
+        => min + rnd.NextDouble() * (max - min);
 }

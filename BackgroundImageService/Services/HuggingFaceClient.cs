@@ -14,6 +14,8 @@ public static class HuggingFaceClient
         int width = 1920,
         int height = 1080,
         long? seed = null,
+        double guidanceScale = 4.5,
+        int numInferenceSteps = 28,
         CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
@@ -29,7 +31,9 @@ public static class HuggingFaceClient
             model = modelId,
             width,
             height,
-            seed
+            seed,
+            guidance_scale = guidanceScale,
+            num_inference_steps = numInferenceSteps,
         };
 
         var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
