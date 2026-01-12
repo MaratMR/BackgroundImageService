@@ -6,11 +6,11 @@ Host.CreateDefaultBuilder(args)
     .UseWindowsService()
     .ConfigureServices((ctx, services) =>
     {
+        services.AddTransient<WallHavenClient>();
         services.AddHostedService<StartingService>();
         
         services.AddQuartz(q =>
         {
-            var cron = ctx.Configuration["Cron"] ?? "0 0 9 * * ?";
             q.AddJob<WallpaperJob>(opts => opts.WithIdentity(new JobKey(nameof(WallpaperJob))));
 
 #if DEBUG
@@ -21,6 +21,8 @@ Host.CreateDefaultBuilder(args)
                 .WithSimpleSchedule(x => x.WithRepeatCount(0))
             );
 #else
+            var cron = ctx.Configuration["Cron"] ?? "0 0 9 * * ?";
+
             q.AddTrigger(t => t
                 .ForJob(nameof(WallpaperJob))
                 .WithIdentity("WallpaperTrigger")
