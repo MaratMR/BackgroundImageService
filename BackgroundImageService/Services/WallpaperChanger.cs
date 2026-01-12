@@ -13,7 +13,7 @@ public static class WallpaperChanger
 
     public static void Set(string imagePath)
     {
-        if (!SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, imagePath, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE))
+        if (!SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, Path.GetFullPath(imagePath), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE))
         {
             throw new InvalidOperationException("Failed to set wallpaper");
         }
