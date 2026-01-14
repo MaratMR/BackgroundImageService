@@ -2,10 +2,21 @@ using BackgroundImageService.Services;
 using Quartz;
 using Serilog;
 
+var config = new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory)
+    .AddJsonFile("appsettings.local.json", optional: true)
+    .Build();
+
 Host.CreateDefaultBuilder(args)
     .UseWindowsService()
     .ConfigureServices((ctx, services) =>
     {
+        if (config.AsEnumerable().Any())
+        {
+            ctx.Configuration = config;
+            services.AddSingleton<IConfiguration>(config);
+        }
+
         services.AddTransient<WallHavenClient>();
         services.AddHostedService<StartingService>();
         
