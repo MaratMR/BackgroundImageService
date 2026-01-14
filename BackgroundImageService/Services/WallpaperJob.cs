@@ -39,6 +39,12 @@ public class WallpaperJob : IJob
 
             WallpaperChanger.Set(path);
             _logger.LogInformation("Обои обновлены: {Path}", Path.GetFullPath(path));
+
+            if (_configuration.GetValue("ClearOldImages", true))
+            {
+                File.Delete(path);
+                _logger.LogInformation("Изображение удалено: {Path}", Path.GetFullPath(path));
+            }
         }
         catch (Exception ex)
         {

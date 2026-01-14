@@ -15,7 +15,7 @@ public static class WallpaperChanger
     {
         if (!SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, Path.GetFullPath(imagePath), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE))
         {
-            throw new InvalidOperationException("Failed to set wallpaper");
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
         }
     }
 }
