@@ -31,6 +31,16 @@ public class WallpaperJob : IJob
             {
                 Directory.CreateDirectory(dir!);
             }
+            
+            if (_configuration.GetValue("ClearOldImages", true))
+            {
+                var dirInfo = new DirectoryInfo(dir);
+                foreach (var file in dirInfo.EnumerateFiles())
+                {
+                    File.Delete(file.FullName);
+                    _logger.LogDebug("Изображение удалено: {Path}", file.FullName);
+                }
+            }
 
             var path = Path.Combine(dir, $"{DateTime.Now.Ticks}.{extension}");
             await File.WriteAllBytesAsync(path, bytes, stoppingToken);
@@ -39,12 +49,6 @@ public class WallpaperJob : IJob
 
             WallpaperChanger.Set(path);
             _logger.LogInformation("Обои обновлены: {Path}", Path.GetFullPath(path));
-
-            if (_configuration.GetValue("ClearOldImages", true))
-            {
-                File.Delete(path);
-                _logger.LogInformation("Изображение удалено: {Path}", Path.GetFullPath(path));
-            }
         }
         catch (Exception ex)
         {
