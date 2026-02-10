@@ -12,10 +12,12 @@ public class WallHavenClient
     private const string BaseUrl = "https://wallhaven.cc/api/v1/search";
 
     private readonly IConfiguration _configuration;
+    private readonly ILogger<WallHavenClient> _logger;
 
-    public WallHavenClient(IConfiguration configuration)
+    public WallHavenClient(IConfiguration configuration, ILogger<WallHavenClient> logger)
     {
         _configuration = configuration;
+        _logger = logger;
     }
     
     /// <summary>
@@ -28,6 +30,7 @@ public class WallHavenClient
         token.ThrowIfCancellationRequested();
         
         using var client = new HttpClient();
+        var random = new Random();
 
         var queryParams = HttpUtility.ParseQueryString(string.Empty);
         foreach (var param in GetQueryParameters())
@@ -39,7 +42,15 @@ public class WallHavenClient
         resp.EnsureSuccessStatusCode();
         
         var respModel = await resp.Content.ReadFromJsonAsync<WallHavenResponse>(cancellationToken: token);
-        var imageUrl = respModel.Data.First().Path;
+
+        if (respModel.Data.Length == 0)
+        {
+            _logger.LogError("Не найдены изображения");
+            return (null, null);
+        }
+        
+        var imageIndex = random.Next(respModel.Data.Length);
+        var imageUrl = respModel.Data[imageIndex].Path;
 
         var imageResp = await client.GetAsync(imageUrl, token);
         imageResp.EnsureSuccessStatusCode();

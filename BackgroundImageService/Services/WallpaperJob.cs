@@ -23,6 +23,10 @@ public class WallpaperJob : IJob
         try
         {
             var (bytes, extension) = await _wallHavenClient.GetImageAsync(stoppingToken);
+            if (bytes == null)
+            {
+                throw new Exception("Не найдены изображения");
+            }
             
             _logger.LogInformation("Новые обои успешно сгенерированы");
 
