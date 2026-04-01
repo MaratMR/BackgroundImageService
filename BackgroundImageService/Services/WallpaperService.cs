@@ -1,24 +1,29 @@
-﻿using Quartz;
+﻿using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace BackgroundImageService.Services;
 
-public class WallpaperJob : IJob
+public class WallpaperService
 {
-    private readonly ILogger<WallpaperJob> _logger;
+    private readonly ILogger<WallpaperService> _logger;
     private readonly IConfiguration _configuration;
     private readonly WallHavenClient _wallHavenClient;
 
-    public WallpaperJob(ILogger<WallpaperJob> logger, IConfiguration configuration, WallHavenClient wallHavenClient)
+    public WallpaperService(ILogger<WallpaperService> logger, IConfiguration configuration, WallHavenClient wallHavenClient)
     {
         _logger = logger;
         _configuration = configuration;
         _wallHavenClient = wallHavenClient;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async Task RunAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("Запущена джоба для смены обоев");
-        var stoppingToken = context.CancellationToken;
+        _logger.LogInformation("Выполняется смена обоев");
         
         try
         {
