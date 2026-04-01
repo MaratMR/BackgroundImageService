@@ -1,5 +1,12 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
 using BackgroundImageService.Services;
-using Quartz;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Serilog;
 
 var config = new ConfigurationBuilder()
@@ -7,8 +14,7 @@ var config = new ConfigurationBuilder()
     .AddJsonFile("appsettings.local.json", optional: true)
     .Build();
 
-Host.CreateDefaultBuilder(args)
-    .UseWindowsService()
+var host = Host.CreateDefaultBuilder(args)
     .ConfigureServices((ctx, services) =>
     {
         if (config.AsEnumerable().Any())
@@ -18,31 +24,7 @@ Host.CreateDefaultBuilder(args)
         }
 
         services.AddTransient<WallHavenClient>();
-        services.AddHostedService<StartingService>();
-        
-        services.AddQuartz(q =>
-        {
-            q.AddJob<WallpaperJob>(opts => opts.WithIdentity(new JobKey(nameof(WallpaperJob))));
-
-#if DEBUG
-            q.AddTrigger(t => t
-                .ForJob(nameof(WallpaperJob))
-                .WithIdentity("WallpaperTrigger")
-                .StartNow()
-                .WithSimpleSchedule(x => x.WithRepeatCount(0))
-            );
-#else
-            var cron = ctx.Configuration["Cron"] ?? "0 0 9 * * ?";
-
-            q.AddTrigger(t => t
-                .ForJob(nameof(WallpaperJob))
-                .WithIdentity("WallpaperTrigger")
-                .WithCronSchedule(cron, x => x.InTimeZone(TimeZoneInfo.Local))
-            );
-#endif
-            
-            services.AddQuartzHostedService(opt => opt.WaitForJobsToComplete = true);
-        });
+        services.AddTransient<WallpaperService>();
     })
     .UseSerilog((ctx, cfg) =>
     {
@@ -66,5 +48,19 @@ Host.CreateDefaultBuilder(args)
                 flushToDiskInterval: TimeSpan.FromSeconds(2))
             .WriteTo.Console();
     })
-    .Build()
-    .Run();
+    .Build();
+
+try
+{
+    var service = host.Services.GetRequiredService<WallpaperService>();
+    await service.RunAsync(CancellationToken.None);
+    
+    Environment.ExitCode = 0;
+}
+catch (Exception ex)
+{
+    var logger = host.Services.GetRequiredService<ILogger<Program>>();
+    logger.LogCritical(ex, "Приложение завершено с ошибкой");
+    Environment.ExitCode = 1;
+}
+
