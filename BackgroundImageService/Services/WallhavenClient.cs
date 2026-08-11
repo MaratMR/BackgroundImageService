@@ -7,6 +7,7 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
+using BackgroundImageService.Utils;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -72,6 +73,7 @@ public class WallHavenClient
     /// Получить параметры для запроса
     /// </summary>
     /// <returns>Словарь с ключами и значениями</returns>
+    /// <remarks>https://wallhaven.cc/help/api</remarks>
     private Dictionary<string, string> GetQueryParameters()
     {
         var section = _configuration.GetSection("WallHaven");
@@ -90,6 +92,14 @@ public class WallHavenClient
                 
                 case "Sorting":
                     result["sorting"] = child.Value;
+                    break;
+                
+                case "Order":
+                    result["order"] = child.Value;
+                    break;
+                
+                case "TopRange":
+                    result["topRange"] = child.Value;
                     break;
                 
                 case "Resolution":
@@ -118,6 +128,13 @@ public class WallHavenClient
                 
                 case "ApiKey":
                     result["apikey"] = child.Value;
+                    break;
+                
+                case "RandomizeSeed":
+                    if (child.Get<bool>())
+                    {
+                        result["seed"] = RandomStringGenerator.GetRandomString(6);
+                    }
                     break;
             }
         }
