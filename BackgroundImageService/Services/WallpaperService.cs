@@ -30,15 +30,19 @@ public class WallpaperService
             var (bytes, extension) = await _wallHavenClient.GetImageAsync(stoppingToken);
             if (bytes == null)
             {
-                throw new Exception("Не найдены изображения");
+                throw new InvalidOperationException("Не найдены изображения");
             }
             
-            _logger.LogInformation("Новые обои успешно сгенерированы");
+            _logger.LogInformation("Новые обои успешно скачаны");
 
-            var dir = _configuration.GetValue("GeneratedImagesDir", "Wallpapers");
+            var dir = Path.GetFullPath(_configuration.GetValue("GeneratedImagesDir", "Wallpapers") ?? "Wallpapers");
+            if (Directory.GetParent(dir) == null)
+            {
+                throw new InvalidOperationException($"GeneratedImagesDir указывает на корень диска ({dir}) — очистка папки запрещена");
+            }
             if (!Directory.Exists(dir))
             {
-                Directory.CreateDirectory(dir!);
+                Directory.CreateDirectory(dir);
             }
             
             if (_configuration.GetValue("ClearOldImages", true))
@@ -46,6 +50,11 @@ public class WallpaperService
                 var dirInfo = new DirectoryInfo(dir);
                 foreach (var file in dirInfo.EnumerateFiles())
                 {
+                    if (file.Extension.ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png"))
+                    {
+                        continue;
+                    }
+
                     File.Delete(file.FullName);
                     _logger.LogDebug("Изображение удалено: {Path}", file.FullName);
                 }
