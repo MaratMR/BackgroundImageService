@@ -1,18 +1,20 @@
 # BackgroundImageService
 
+**English** | [Русский](README.ru.md)
+
 ![build](https://github.com/MaratMR/BackgroundImageService/actions/workflows/build.yml/badge.svg)
 
-Утилита для Windows: скачивает случайные обои с [wallhaven.cc](https://wallhaven.cc) и меняет фон рабочего стола. Работает одним запуском: сменил обои — вышел. Можно менять обои из контекстного меню рабочего стола или запускать по расписанию Планировщиком задач.
+A Windows utility that downloads random wallpapers from [wallhaven.cc](https://wallhaven.cc) and sets them as your desktop background. It runs one shot: change a wallpaper, then exit. Change wallpapers from the desktop context menu or on a schedule via Task Scheduler.
 
-## Требования
+## Requirements
 
 - Windows 10/11
-- .NET 10 (не нужен при self-contained-публикации, см. [Сборка](#сборка))
+- .NET 10 (not needed with the self-contained publish, see [Build](#build))
 
-## Быстрый старт
+## Quick start
 
-1. Получите API-ключ wallhaven: профиль на wallhaven.cc → раздел **API** → *API key*. Не обязателен, но увеличивает лимиты запросов.
-2. Создайте файл `appsettings.local.json` рядом с `BackgroundImageService.exe`:
+1. Get a wallhaven API key: your wallhaven.cc profile → the **API** section → *API key*. Optional, but it raises request limits.
+2. Create `appsettings.local.json` next to `BackgroundImageService.exe`:
 
 ```json
 {
@@ -29,52 +31,56 @@
 }
 ```
 
-3. Запустите `BackgroundImageService.exe` — обои сменятся сразу. Логи — в папке `logs` рядом с exe.
+3. Run `BackgroundImageService.exe` — the wallpaper changes immediately. Logs go to the `logs` folder next to the exe.
 
-Внимание: `appsettings.local.json` перекрывает `appsettings.json`, переменные окружения и аргументы. Личные настройки (путь, ключ) держите в нём — файл в `.gitignore` и в репозиторий не попадает.
+Note: `appsettings.local.json` overrides `appsettings.json`, environment variables and command-line arguments. Keep your personal settings (paths, key) there — the file is in `.gitignore` and never lands in the repository.
 
-## Контекстное меню рабочего стола
+## Desktop context menu
 
 ```powershell
-BackgroundImageService.exe install-menu    # добавить «Следующее фоновое изображение» в меню ПКМ по рабочему столу
-BackgroundImageService.exe uninstall-menu  # убрать
+BackgroundImageService.exe install-menu    # add "Next background image" to the right-click menu of the desktop
+BackgroundImageService.exe uninstall-menu  # remove it
 ```
 
-Записи идут в `HKCU\Software\Classes\DesktopBackground\shell` — права администратора не нужны. Если перенесли exe в другую папку, выполните `install-menu` заново (в реестре запоминается путь).
+Entries go to `HKCU\Software\Classes\DesktopBackground\shell` — no administrator rights required. If you move the exe to another folder, run `install-menu` again (the path is stored in the registry).
 
-## Расписание
+## Schedule
 
-Встроенного планировщика нет — приложение завершается сразу после смены обоев. Для автоматической смены создайте задачу в **Планировщике задач**: триггер по расписанию, действие «Запустить программу» → путь к `BackgroundImageService.exe`.
+There is no built-in scheduler — the app exits right after changing the wallpaper. For automatic changes create a task in **Task Scheduler**: a time trigger, action "Start a program" → path to `BackgroundImageService.exe`.
 
-## Конфигурация
+## Configuration
 
-| Ключ | По умолчанию | Описание |
+| Key | Default | Description |
 |---|---|---|
-| `GeneratedImagesDir` | `Wallpapers` | Куда сохранять обои |
-| `ClearOldImages` | `true` | Перед сохранением новых обоев удалять из `GeneratedImagesDir` старые `jpg`/`jpeg`/`png` (другие файлы не удаляются; путь-корень диска запрещён) |
-| `WallHaven:Tag` | *(пусто)* | Тег поиска на wallhaven |
-| `WallHaven:Sorting` | `random` | `random`, `date_add`, `top` и т.д. — см. [API wallhaven](https://wallhaven.cc/help/api) |
+| `GeneratedImagesDir` | `Wallpapers` | Where to store wallpapers |
+| `ClearOldImages` | `true` | Before saving a new wallpaper, delete old `jpg`/`jpeg`/`png` files from `GeneratedImagesDir` (other files are never deleted; a drive-root path is refused) |
+| `WallHaven:Tag` | *(empty)* | wallhaven search tag |
+| `WallHaven:Sorting` | `random` | `random`, `date_add`, `top`, etc. — see the [wallhaven API](https://wallhaven.cc/help/api) |
 | `WallHaven:Order` | `desc` | `asc` / `desc` |
-| `WallHaven:TopRange` | `1M` | Период для `Sorting: top`: `1d`, `1w`, `1M`, `3M`, `6M`, `1y` |
-| `WallHaven:Resolution` | *(пусто)* | Например `2560x1440` |
-| `WallHaven:Ratio` | `16x9` | Например `16x9` |
-| `WallHaven:Categories` | `general=true` | Флаги `general` / `anime` / `people` |
-| `WallHaven:Purity` | `sfw+sketchy` | Флаги `sfw` / `sketchy` / `nsfw` |
-| `WallHaven:ApiKey` | *(пусто)* | Отправляется заголовком `X-Api-Key` |
-| `WallHaven:RandomizeSeed` | `false` | Каждый запрос — новая случайная выборка (иначе wallhaven отдаёт закэшированный набор) |
-| `Logging:File:Path` | `logs\log-.txt` | Файл лога (Serilog); относительный путь считается от папки с exe |
-| `Logging:File:RollingInterval` | `Day` | Интервал ротации логов |
-| `Logging:File:RetainedFileCountLimit` | `14` | Сколько файлов логов хранить |
+| `WallHaven:TopRange` | `1M` | Period for `Sorting: top`: `1d`, `1w`, `1M`, `3M`, `6M`, `1y` |
+| `WallHaven:Resolution` | *(empty)* | e.g. `2560x1440` |
+| `WallHaven:Ratio` | `16x9` | e.g. `16x9` |
+| `WallHaven:Categories` | `general=true` | `general` / `anime` / `people` flags |
+| `WallHaven:Purity` | `sfw+sketchy` | `sfw` / `sketchy` / `nsfw` flags |
+| `WallHaven:ApiKey` | *(empty)* | Sent as the `X-Api-Key` header |
+| `WallHaven:RandomizeSeed` | `false` | A fresh random selection per request (otherwise wallhaven returns a cached set) |
+| `Logging:File:Path` | `logs\log-.txt` | Log file (Serilog); a relative path is resolved against the exe folder |
+| `Logging:File:RollingInterval` | `Day` | Log rotation interval |
+| `Logging:File:RetainedFileCountLimit` | `14` | How many log files to keep |
 
-## Сборка
+## Build
 
 ```powershell
 dotnet build BackgroundImageService.sln -c Release
 
-# самодостаточный exe одним файлом:
+# self-contained single-file exe:
 dotnet publish BackgroundImageService/BackgroundImageService.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true -o C:\WallpaperService
 ```
 
-## Как это работает
+## How it works
 
-Программа запрашивает у wallhaven первую страницу поиска по настроенным фильтрам, выбирает случайное изображение, скачивает его в `GeneratedImagesDir` и применяет через `SystemParametersInfo`. Запись в реестр — только через `install-menu`/`uninstall-menu`.
+The app requests the first page of wallhaven search results for the configured filters, picks a random image, downloads it into `GeneratedImagesDir` and applies it via `SystemParametersInfo`. Registry writes happen only through `install-menu`/`uninstall-menu`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
