@@ -82,7 +82,7 @@ schtasks /Delete /TN WallpaperChanger /F      :: удалить задачу
 | `WallHaven:Ratio` | `16x9` | Например `16x9` |
 | `WallHaven:Categories` | `general=true` | Флаги `general` / `anime` / `people` |
 | `WallHaven:Purity` | `sfw+sketchy` | Флаги `sfw` / `sketchy` / `nsfw` |
-| `WallHaven:ApiKey` | *(пусто)* | Отправляется заголовком `X-Api-Key` |
+| `WallHaven:ApiKey` | *(пусто)* | **Необязателен — всё работает и без него.** Отправляется заголовком `X-Api-Key`; с ключом выше лимиты запросов и доступнее выборка |
 | `WallHaven:RandomizeSeed` | `false` | Каждый запрос — новая случайная выборка (иначе wallhaven отдаёт закэшированный набор) |
 | `Logging:File:Path` | `logs\log-.txt` | Файл лога (Serilog); относительный путь считается от папки с exe |
 | `Logging:File:RollingInterval` | `Day` | Интервал ротации логов |

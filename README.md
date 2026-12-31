@@ -82,7 +82,7 @@ Important: the task must run in your interactive session — wallpaper changes f
 | `WallHaven:Ratio` | `16x9` | e.g. `16x9` |
 | `WallHaven:Categories` | `general=true` | `general` / `anime` / `people` flags |
 | `WallHaven:Purity` | `sfw+sketchy` | `sfw` / `sketchy` / `nsfw` flags |
-| `WallHaven:ApiKey` | *(empty)* | Sent as the `X-Api-Key` header |
+| `WallHaven:ApiKey` | *(empty)* | **Optional — everything works without it.** Sent as the `X-Api-Key` header; with a key the rate limits are higher and more results are available |
 | `WallHaven:RandomizeSeed` | `false` | A fresh random selection per request (otherwise wallhaven returns a cached set) |
 | `Logging:File:Path` | `logs\log-.txt` | Log file (Serilog); a relative path is resolved against the exe folder |
 | `Logging:File:RollingInterval` | `Day` | Log rotation interval |
