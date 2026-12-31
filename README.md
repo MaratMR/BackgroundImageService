@@ -46,7 +46,27 @@ Entries go to `HKCU\Software\Classes\DesktopBackground\shell` — no administrat
 
 ## Schedule
 
-There is no built-in scheduler — the app exits right after changing the wallpaper. For automatic changes create a task in **Task Scheduler**: a time trigger, action "Start a program" → path to `BackgroundImageService.exe`.
+There is no built-in scheduler — the app exits right after changing the wallpaper. Use **Task Scheduler** to run `BackgroundImageService.exe` on a recurring basis; the example below changes the wallpaper every hour.
+
+GUI (`taskschd.msc`):
+
+1. Open **Task Scheduler** (`Win+R` → `taskschd.msc`) → **Create Task…** on the right (not "Create Basic Task" — repetitions are configured in the full form only).
+2. **General**: name `WallpaperChanger`; leave "Run only when user is logged on".
+3. **Triggers → New**: "Begin the task": **At log on**; tick **Repeat task every:** 1 hour, "for a duration of:" **indefinitely**.
+4. **Actions → New**: "Start a program" → `C:\WallpaperService\BackgroundImageService.exe`; "Start in (recommended)": the exe folder.
+5. **Conditions**: untick "Start the task only if the computer is on AC power".
+6. **Settings**: keep "Do not start a new task if task is already running"; set "Stop the task if it runs longer than: 1 hour"; optional "If the task fails, restart every: 1 minute, attempt to restart up to: 3 times".
+7. OK. Verify: right-click the task → **Run** — the wallpaper changes right away and a new entry appears in the `logs` folder.
+
+Command line (the same "every hour" setup):
+
+```cmd
+schtasks /Create /TN WallpaperChanger /TR "C:\WallpaperService\BackgroundImageService.exe" /SC HOURLY /MO 1 /F
+schtasks /Run /TN WallpaperChanger            :: test run
+schtasks /Delete /TN WallpaperChanger /F      :: remove the task
+```
+
+Important: the task must run in your interactive session — wallpaper changes from a background or service account (Session 0) won't touch your desktop.
 
 ## Configuration
 
