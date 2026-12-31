@@ -17,7 +17,7 @@ public static class RandomStringGenerator
     /// <returns>Результативная строка</returns>
     public static string GetRandomString(int length)
     {
-        var result = new char[6];
+        var result = new char[length];
 
         for (var i = 0; i < length; i++)
         {
