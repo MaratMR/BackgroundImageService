@@ -24,26 +24,27 @@ if (args.Length > 0)
     }
 }
 
-var config = new ConfigurationBuilder()
-    .SetBasePath(AppContext.BaseDirectory)
-    .AddJsonFile("appsettings.local.json", optional: true)
-    .Build();
-
 var host = Host.CreateDefaultBuilder(args)
+    .UseContentRoot(AppContext.BaseDirectory)
+    .ConfigureAppConfiguration((_, builder) =>
+    {
+        // локальные настройки перекрывают appsettings.json, переменные окружения и аргументы
+        builder.SetBasePath(AppContext.BaseDirectory);
+        builder.AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: false);
+    })
     .ConfigureServices((ctx, services) =>
     {
-        if (config.AsEnumerable().Any())
-        {
-            ctx.Configuration = config;
-            services.AddSingleton<IConfiguration>(config);
-        }
-
-        services.AddTransient<WallHavenClient>();
+        services.AddHttpClient<WallHavenClient>();
         services.AddTransient<WallpaperService>();
     })
     .UseSerilog((ctx, cfg) =>
     {
         var filePath = ctx.Configuration["Logging:File:Path"] ?? "logs\\log-.txt";
+        if (!Path.IsPathRooted(filePath))
+        {
+            // относительный путь считаем от папки exe, а не от CWD (из контекстного меню CWD — system32)
+            filePath = Path.Combine(AppContext.BaseDirectory, filePath);
+        }
         var rolling = Enum.TryParse<RollingInterval>(ctx.Configuration["Logging:File:RollingInterval"], out var r)
             ? r
             : RollingInterval.Day;

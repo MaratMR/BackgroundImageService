@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.IO;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,11 +21,13 @@ public class WallHavenClient
 {
     private const string BaseUrl = "https://wallhaven.cc/api/v1/search";
 
+    private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
     private readonly ILogger<WallHavenClient> _logger;
 
-    public WallHavenClient(IConfiguration configuration, ILogger<WallHavenClient> logger)
+    public WallHavenClient(HttpClient httpClient, IConfiguration configuration, ILogger<WallHavenClient> logger)
     {
+        _httpClient = httpClient;
         _configuration = configuration;
         _logger = logger;
     }
@@ -38,33 +41,47 @@ public class WallHavenClient
     {
         token.ThrowIfCancellationRequested();
         
-        using var client = new HttpClient();
-        var random = new Random();
-
         var queryParams = HttpUtility.ParseQueryString(string.Empty);
         foreach (var param in GetQueryParameters())
         {
             queryParams.Add(param.Key, param.Value);
         }
-        
-        var resp = await client.GetAsync($"{BaseUrl}?{queryParams}", token);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}?{queryParams}");
+        var apiKey = _configuration["WallHaven:ApiKey"];
+        if (!string.IsNullOrEmpty(apiKey))
+        {
+            request.Headers.TryAddWithoutValidation("X-Api-Key", apiKey);
+        }
+
+        var resp = await _httpClient.SendAsync(request, token);
         resp.EnsureSuccessStatusCode();
-        
+
         var respModel = await resp.Content.ReadFromJsonAsync<WallHavenResponse>(cancellationToken: token);
 
-        if (respModel.Data.Length == 0)
+        if (respModel?.Data is not { Length: > 0 })
         {
             _logger.LogError("Не найдены изображения");
             return (null, null);
         }
-        
-        var imageIndex = random.Next(respModel.Data.Length);
-        var imageUrl = respModel.Data[imageIndex].Path;
 
-        var imageResp = await client.GetAsync(imageUrl, token);
+        var image = respModel.Data[Random.Shared.Next(respModel.Data.Length)];
+        var imageUrl = image.Path;
+
+        var imageResp = await _httpClient.GetAsync(imageUrl, token);
         imageResp.EnsureSuccessStatusCode();
-        
-        var extension = imageUrl.Split('.').Last();
+
+        var extension = Path.GetExtension(new Uri(imageUrl).AbsolutePath).TrimStart('.');
+        if (string.IsNullOrEmpty(extension))
+        {
+            extension = image.FileType switch
+            {
+                "image/jpeg" => "jpg",
+                "image/png" => "png",
+                "image/webp" => "webp",
+                _ => "img",
+            };
+        }
 
         return (await imageResp.Content.ReadAsByteArrayAsync(token), extension);
     }
@@ -127,7 +144,7 @@ public class WallHavenClient
                     break;
                 
                 case "ApiKey":
-                    result["apikey"] = child.Value;
+                    // ключ передаётся заголовком X-Api-Key в GetImageAsync, в query не попадает
                     break;
                 
                 case "RandomizeSeed":
