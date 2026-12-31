@@ -91,7 +91,7 @@ public class WallHavenClient
     /// </summary>
     /// <returns>Словарь с ключами и значениями</returns>
     /// <remarks>https://wallhaven.cc/help/api</remarks>
-    private Dictionary<string, string> GetQueryParameters()
+    internal Dictionary<string, string> GetQueryParameters()
     {
         var section = _configuration.GetSection("WallHaven");
         var result = new Dictionary<string, string>();

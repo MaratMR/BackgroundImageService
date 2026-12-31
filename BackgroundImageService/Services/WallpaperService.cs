@@ -36,7 +36,7 @@ public class WallpaperService
             _logger.LogInformation("Новые обои успешно скачаны");
 
             var dir = Path.GetFullPath(_configuration.GetValue("GeneratedImagesDir", "Wallpapers") ?? "Wallpapers");
-            if (Directory.GetParent(dir) == null)
+            if (IsDriveRootPath(dir))
             {
                 throw new InvalidOperationException($"GeneratedImagesDir указывает на корень диска ({dir}) — очистка папки запрещена");
             }
@@ -47,17 +47,7 @@ public class WallpaperService
             
             if (_configuration.GetValue("ClearOldImages", true))
             {
-                var dirInfo = new DirectoryInfo(dir);
-                foreach (var file in dirInfo.EnumerateFiles())
-                {
-                    if (file.Extension.ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png"))
-                    {
-                        continue;
-                    }
-
-                    File.Delete(file.FullName);
-                    _logger.LogDebug("Изображение удалено: {Path}", file.FullName);
-                }
+                CleanOldWallpapers(new DirectoryInfo(dir));
             }
 
             var path = Path.Combine(dir, $"{DateTime.Now.Ticks}.{extension}");
@@ -71,6 +61,28 @@ public class WallpaperService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Произошла ошибка при обновлении обоев");
+        }
+    }
+
+    /// <summary>
+    /// Путь является корнем диска (родительской папки нет) — очищать такую папку нельзя
+    /// </summary>
+    internal static bool IsDriveRootPath(string fullPath) => Directory.GetParent(fullPath) == null;
+
+    /// <summary>
+    /// Удалить из папки старые обои (jpg/jpeg/png), другие файлы не трогать
+    /// </summary>
+    internal void CleanOldWallpapers(DirectoryInfo dir)
+    {
+        foreach (var file in dir.EnumerateFiles())
+        {
+            if (file.Extension.ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png"))
+            {
+                continue;
+            }
+
+            File.Delete(file.FullName);
+            _logger.LogDebug("Изображение удалено: {Path}", file.FullName);
         }
     }
 }
